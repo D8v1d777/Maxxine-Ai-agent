@@ -1,0 +1,40 @@
+# Maxxine Configuration (YAML)
+# Alternative to .env file
+
+default:
+  framework: langchain
+  model: gpt-4o-mini
+  temperature: 0.7
+  max_iterations: 10
+  timeout_seconds: 60
+  system_prompt: "You are a helpful AI assistant."
+
+frameworks:
+  langchain:
+    model: gpt-4o-mini
+    temperature: 0.7
+  langgraph:
+    model: gpt-4o-mini
+    temperature: 0.7
+  crewai:
+    model: gpt-4o-mini
+    temperature: 0.7
+  pydantic_ai:
+    model: gpt-4o-mini
+    temperature: 0.7
+  dspy:
+    model: gpt-4o-mini
+    temperature: 0.7
+  semantic_kernel:
+    model: gpt-4o-mini
+    temperature: 0.7
+  agno:
+    model: gpt-4o-mini
+    temperature: 0.7
+  openai_agents:
+    model: gpt-4o-mini
+    temperature: 0.7
+
+logging:
+  level: INFO
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"

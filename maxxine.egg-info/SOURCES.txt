@@ -1,0 +1,8 @@
+README.md
+setup.py
+maxxine.egg-info/PKG-INFO
+maxxine.egg-info/SOURCES.txt
+maxxine.egg-info/dependency_links.txt
+maxxine.egg-info/entry_points.txt
+maxxine.egg-info/requires.txt
+maxxine.egg-info/top_level.txt
