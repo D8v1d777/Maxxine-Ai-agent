@@ -804,11 +804,38 @@ class Board:
 
     def is_game_over(self) -> bool:
         """True when the side to move has no legal moves or the 50-move rule hits."""
-        return self.halfmove_clock >= 100 or not self.generate_legal_moves()
+        return self.result() != "*"
+
+    def repetition_count(self) -> int:
+        """How many times the current position occurred in this game.
+
+        Replays move_history on a copy (fine at game scale; search uses
+        path keys instead of calling this in the hot loop). Compares
+        board+side+castling+en-passant only — FEN counters (halfmove/
+        fullmove) differ on every repetition by definition.
+        """
+        if not self.move_history:
+            return 1
+        target = self._position_key()
+        replay = self.copy()
+        for move in reversed(replay.move_history):
+            replay.unmake_move(move)
+        count = 1 if replay._position_key() == target else 0
+        for move in self.move_history:
+            replay.make_move(move)
+            if replay._position_key() == target:
+                count += 1
+        return count
+
+    def _position_key(self) -> str:
+        """Position identity for repetition: first 4 FEN fields."""
+        return " ".join(self.fen().split()[:4])
 
     def result(self) -> str:
         """``1-0`` / ``0-1`` / ``1/2-1/2`` / ``*`` (game in progress)."""
         if self.halfmove_clock >= 100:
+            return "1/2-1/2"
+        if self.repetition_count() >= 3:
             return "1/2-1/2"
         if self.generate_legal_moves():
             return "*"

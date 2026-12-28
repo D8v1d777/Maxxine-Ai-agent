@@ -76,3 +76,37 @@ claim without a measurement (perft, a played game, a benchmark, a rating).
 - Grandmaster PGNs are fine as training data with attribution;
   YouTube-transcript "strategy" injection was never connected to any
   decision the engine makes — dropped from the plan until it is.
+
+
+## Update 2026-12-28 — brain + online adapter (measured, flaws included)
+
+Done and verified:
+- Threefold repetition: search path keys seeded from game history +
+  `Board.repetition_count()` (board+side+castling+EP identity, NOT raw
+  FEN — counters differ every repetition). Engine now declines the
+  third repetition; knight-shuffle test reaches 1/2-1/2 correctly.
+- Embedded brain (`chess/brain.py`): numpy MLP 774→256→128→1, sigmoid
+  win-probability, blended into eval via `MAXXINE_NEURAL_WEIGHT`
+  (default **0.0 = off**). Missing numpy/weights → handcrafted eval,
+  never a fake brain.
+- Training (`chess.train_brain`): TWIC 1676, Elo>=2400 filter → 2,422
+  games / 195,746 train positions, split **by game** (no leakage).
+  Targets are game outcomes (White POV). First run overfit badly
+  (val loss 1.01→2.28 by epoch 10). Retrain with weight decay +
+  best-epoch restore: best val loss 0.88 at epoch 1 — still worse
+  than base-rate. Conclusion: outcome-only targets at this scale do
+  not produce a useful eval. Next: engine-eval/self-play TD targets.
+- Gauntlet (`chess.benchmark`): first 6-game run scored 75% but the
+  tested side played White in every game (color bug) — discarded as
+  evidence. Fixed to alternate colors. A valid verdict needs 20+
+  color-balanced games at equal time controls; not yet run.
+- Lichess bot (`chess.lichess_bot`, `maxxine lichess-bot`): official
+  Bot API over stdlib urllib; refuses to run without
+  LICHESS_BOT_TOKEN and prints setup steps. **Zero rated games
+  played; no rating claimed.** Chess.com: no open bot API; automating
+  a human account violates ToS — not supported, by design.
+
+Reality check on "defeat humans": current strength is a slow
+pure-Python depth-3/4 engine. Strong humans are far away. The path
+is more search speed (pruning/bitboards), better targets, and
+hundreds of measured games — in that order, with numbers at each step.

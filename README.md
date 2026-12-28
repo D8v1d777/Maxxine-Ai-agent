@@ -1,12 +1,18 @@
-# Maxxine — a chess engine that comes to life
+# Maxxine — an agentic chess player (embedded brain + search engine)
 
-Maxxine is a chess engine written from scratch in pure Python (board, move
-generation, negamax search with alpha-beta + transposition table +
-quiescence, and a hand-crafted evaluation). She plays chess through the
-standard UCI protocol, so any chess GUI, server, or bot adapter can drive
-her — and you can play her in your terminal right now, with no API keys,
-no accounts, and no heavy dependencies. The chess core uses only the
-Python standard library.
+Maxxine exists for one purpose: **play chess and try to defeat humans at it.**
+She is an agentic chess player with two brains blended together:
+
+1. a hand-written search engine (board, legal move generation, negamax
+   alpha-beta + transposition table + quiescence, hand-crafted eval), and
+2. a small embedded neural network (`chess/brain.py`, 774→256→128→1)
+   trained on real grandmaster games — see the honest status below
+   before believing it helps.
+
+She plays through the standard UCI protocol locally, and online on
+Lichess as a bot (`maxxine lichess-bot`, needs your bot token). The
+chess core needs only the Python standard library; the neural brain
+needs numpy (`pip install -e ".[neural]"`).
 
 ```bash
 pip install -e .
@@ -14,6 +20,9 @@ maxxine play                    # you are White vs Maxxine (Black)
 maxxine play --color black      # play Black
 maxxine play --depth 5          # think deeper (slower, stronger)
 maxxine uci                     # speak UCI for GUIs / Lichess-bot
+LICHESS_BOT_TOKEN=... maxxine lichess-bot   # play online on Lichess (bot account required)
+python -m chess.train_brain     # retrain the embedded brain on GM games in data/pgn/
+python -m chess.benchmark --games 20 --neural-weight 0.5   # does the brain help? measure it
 ```
 
 Moves are UCI (`e2e4`, `g1f3`, `e7e8q`) or SAN (`e4`, `Nf3`, `Qxf7#`).
@@ -66,6 +75,10 @@ src/
     search.py       negamax alpha-beta, TT, quiescence, iterative deepening
     uci.py          UCI protocol (plays anywhere: GUIs, Lichess-bot, ...)
     play.py         terminal game vs a human (`maxxine play`)
+    brain.py        embedded neural brain (774->256->128->1, numpy)
+    train_brain.py  train the brain on GM games (outcome targets)
+    benchmark.py    color-balanced gauntlet: neural blend vs handcrafted
+    lichess_bot.py  play online on Lichess as a bot (token required)
     agent.py        ChessMaxxineAgent (engine behind the agent interface)
     selfplay.py     engine-vs-engine games
     dataset.py      PGN parsing -> (FEN, move) training examples
@@ -77,19 +90,31 @@ experiments/        quarantined research (neural eval, bulk trainers, ...)
 docs/               training research notes and the roadmap
 ```
 
-## Honest status
+## Honest status (measured 2026-12-28, no fake numbers)
 
-- Move generation is verified: perft matches known values
-  (startpos 20/400/8902, Kiwipete 48/2039).
-- Search finds mate-in-one, respects time limits, and plays coherent
-  full games against itself.
-- Strength today: roughly a casual club-level tactic engine at
-  depth 3-4 in pure Python (slow: ~0.5s for depth 3 from startpos).
-  She is **not** titled-player strength, and claims otherwise in the
-  old docs were aspirational, not measured.
-- Known gaps (see `docs/ROADMAP.md`): no repetition detection yet
-  (she can shuffle into a draw loop), no opening book, no neural eval
-  wired into search, no rated games played online yet.
+- Move generation verified: perft startpos 20/400/8902, Kiwipete 48/2039.
+  Threefold-repetition detection works (search path keys + game history);
+  she no longer shuffles into draw loops.
+- Search: depth 3 from startpos ~0.34s, depth 4 ~1.3s (pure Python).
+- Embedded brain: trained on 2,422 TWIC grandmaster games (195,746
+  positions; 20,920 held-out validation positions from separate games).
+  **Blunt result: it overfits.** Best early-stopped epoch still has
+  validation loss 0.88 — worse than a base-rate predictor — because
+  game-outcome targets are extremely noisy. The trainer now keeps the
+  best-validation epoch and discards overfit later epochs.
+- Gauntlet smoke test (6 games, flawed: tested side was White in all
+  games) scored 75% — **invalid evidence**, recorded here only to say
+  so. The benchmark now alternates colors every game. Until a
+  color-balanced gauntlet (20+ games) shows the blend winning, the
+  neural weight stays **0.0 (off)** by default.
+- Online play: the Lichess bot adapter is real code but has **never
+  played a rated game** — it needs your Lichess bot account + token.
+  No rating is claimed. Chess.com automation of a human account would
+  violate their terms and is not supported.
+- She does **not** yet defeat strong humans. Beating titled players
+  needs orders of magnitude more search speed/pruning, better
+  training targets (engine evaluations / self-play TD, not raw game
+  outcomes), and hundreds of measured games. See `docs/ROADMAP.md`.
 
 ## Tests
 

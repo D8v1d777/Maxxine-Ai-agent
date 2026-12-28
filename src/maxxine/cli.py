@@ -31,6 +31,12 @@ def _cmd_uci(args) -> int:
     return 0
 
 
+def _cmd_lichess_bot(args) -> int:
+    from chess.lichess_bot import main as lichess_main
+
+    return lichess_main(["--depth", str(args.depth), "--movetime", str(args.movetime)])
+
+
 def _cmd_llm(args) -> int:
     from maxxine import MaxxineAgent, AgentConfig
 
@@ -57,7 +63,7 @@ def main(argv: Optional[list[str]] = None) -> int:
 
     parser = argparse.ArgumentParser(
         prog="maxxine",
-        description="Maxxine — a chess engine that comes to life, plus optional LLM agent backends",
+        description="Maxxine — an agentic chess player: embedded neural brain + search engine. Plays locally (play/uci) and online on Lichess (lichess-bot).",
     )
     sub = parser.add_subparsers(dest="command")
 
@@ -71,6 +77,11 @@ def main(argv: Optional[list[str]] = None) -> int:
     p_uci = sub.add_parser("uci", help="run as a UCI chess engine (for GUIs / Lichess-bot)")
     p_uci.add_argument("--depth", type=int, default=4)
     p_uci.set_defaults(func=_cmd_uci)
+
+    p_bot = sub.add_parser("lichess-bot", help="play online on Lichess as a bot (needs LICHESS_BOT_TOKEN)")
+    p_bot.add_argument("--depth", type=int, default=4)
+    p_bot.add_argument("--movetime", type=int, default=2000)
+    p_bot.set_defaults(func=_cmd_lichess_bot)
 
     p_llm = sub.add_parser("llm", help="ask an LLM backend (needs an API key)")
     p_llm.add_argument("prompt", help="The prompt to send to the agent")

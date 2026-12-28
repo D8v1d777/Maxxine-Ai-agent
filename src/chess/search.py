@@ -63,6 +63,24 @@ def _board_key(board: Board) -> int:
     return key
 
 
+def _game_history_keys(board: Board) -> List[int]:
+    """Zobrist keys for every position in the game so far (including current).
+
+    Replays history on a copy by unmaking to the start, then making
+    forward. Only used once per search() call, not in the hot loop.
+    """
+    if not board.move_history:
+        return [_board_key(board)]
+    replay = board.copy()
+    for move in reversed(replay.move_history):
+        replay.unmake_move(move)
+    keys = [_board_key(replay)]
+    for move in board.move_history:
+        replay.make_move(move)
+        keys.append(_board_key(replay))
+    return keys
+
+
 # ---------------------------------------------------------------------------
 # Move ordering
 # ---------------------------------------------------------------------------
@@ -129,6 +147,8 @@ class Search:
         self.tt: Dict[int, TTEntry] = {}
         self.nodes = 0
         self.quit = False
+        self._path_keys: Optional[List[int]] = None
+        self._game_keys: List[int] = []
         self.killer_moves: List[List[Optional[Move]]] = [
             [None, None] for _ in range(128)
         ]
@@ -176,9 +196,18 @@ class Search:
         if self.quit or self._time_up():
             return 0
 
-        # Repetition / 50-move draw detection (simple)
+        # 50-move rule
         if board.halfmove_clock >= 100 or board.fullmove_number > 200:
             return 0
+
+        # Threefold repetition within the search tree: if this position
+        # already occurred twice on the current path, score it as a draw
+        # so the engine does not shuffle into loops (the old Rg7+/Rg8+
+        # forever behaviour). Path keys are maintained by search().
+        if ply > 0 and self._path_keys:
+            key_now = _board_key(board)
+            if self._path_keys.count(key_now) >= 2:
+                return 0
 
         key = _board_key(board)
 
@@ -217,7 +246,11 @@ class Search:
 
         for move in moves:
             board.make_move(move)
+            if self._path_keys is not None:
+                self._path_keys.append(_board_key(board))
             score = -self.negamax(board, depth - 1, -beta, -alpha, ply + 1)
+            if self._path_keys is not None:
+                self._path_keys.pop()
             board.unmake_move(move)
             if self.quit:
                 return 0
@@ -266,6 +299,12 @@ class Search:
         self._check_counter = 0
         self.killer_moves = [[None, None] for _ in range(128)]
         self.history = {}
+
+        # Seed repetition tracking with the actual game history so the
+        # engine avoids moves that repeat a position for the third time
+        # (e.g. shuffling rook checks). _path_keys = game path + search path.
+        self._game_keys = _game_history_keys(board)
+        self._path_keys = list(self._game_keys)
 
         start_time = time.time()
         if time_limit_ms is not None:

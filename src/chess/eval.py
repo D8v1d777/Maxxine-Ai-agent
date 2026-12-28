@@ -350,4 +350,17 @@ def evaluate(board: Board) -> int:
     # Small tempo bonus for side to move
     score += 10
 
+    # Optional embedded neural brain. Weight defaults to 0.0 (handcrafted
+    # only) and only rises via MAXXINE_NEURAL_WEIGHT after the benchmark
+    # gauntlet shows the blend actually wins games. If the brain file or
+    # numpy is missing, this is a no-op — never a silent fake eval.
+    from .brain import load_brain, neural_weight
+
+    weight = neural_weight()
+    if weight > 0.0:
+        brain = load_brain()
+        if brain is not None:
+            neural_cp = brain.evaluate_cp(board)
+            score = int(round((1.0 - weight) * score + weight * neural_cp))
+
     return score
