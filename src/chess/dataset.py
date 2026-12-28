@@ -13,13 +13,12 @@ Public PGN sources (source URLs):
 - Chess.com game archives (per-user): https://api.chess.com/pub/player/{user}/games/archives
 
 This module depends only on the standard library plus the local
-``src.chess.board.Board`` class. It does NOT depend on python-chess and does
+``chess.board.Board`` class. It does NOT depend on python-chess and does
 not touch board.py / search.py / eval.py.
 """
 
 from __future__ import annotations
 
-import bz2
 import gzip
 import json
 import os
@@ -176,6 +175,8 @@ def download_file(url: str, dest: str, chunk_size: int = 1 << 20) -> str:
 def _decompress(src: str, dest: str) -> str:
     """Decompress a .gz / .bz2 / .zip PGN archive to plain text ``dest``."""
     if src.endswith(".bz2"):
+        import bz2  # lazy: some Windows builds lack _bz2
+
         with bz2.open(src, "rb") as fi, open(dest, "wb") as fo:
             fo.write(fi.read())
     elif src.endswith(".gz"):

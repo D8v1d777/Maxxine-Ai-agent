@@ -25,6 +25,9 @@ from typing import Any, Optional
 from enum import Enum
 
 from .backends import (
+    BackendUnavailable,
+    _Simulated,
+    _simulated_response,
     LangChainBackend,
     LangGraphBackend,
     CrewAIBackend,
@@ -122,6 +125,15 @@ class MaxxineAgent:
                 iterations=iterations,
                 metadata=metadata,
             )
+        except _Simulated as sim:
+            return AgentResult(
+                success=True,
+                output=_simulated_response(sim.framework, sim.prompt),
+                framework=self.framework.value,
+                model=self.config.model,
+                iterations=0,
+                metadata={"framework": sim.framework, "simulated": True},
+            )
         except Exception as exc:  # noqa: BLE001
             return AgentResult(
                 success=False,
@@ -140,4 +152,5 @@ __all__ = [
     "AgentConfig",
     "AgentResult",
     "MaxxineAgent",
+    "BackendUnavailable",
 ]

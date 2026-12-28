@@ -18,6 +18,9 @@ class AgentConfig:
     timeout_seconds: float = 60.0
     system_prompt: Optional[str] = None
     extra_params: dict[str, Any] = field(default_factory=dict)
+    # Opt-in demo placeholder text when no API key is configured.
+    # Default False: backends must fail loudly instead of faking success.
+    allow_simulation: bool = False
 
 
 @dataclass

@@ -4,7 +4,7 @@ Pits two :class:`ChessMaxxineAgent` instances against each other, playing
 complete games from the standard starting position. Each game records the
 sequence of positions (FEN) and the final result, producing training data
 suitable for supervised or reinforcement learning without touching
-``training.py``.
+``dataset.py``.
 """
 
 from __future__ import annotations

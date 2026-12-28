@@ -1,37 +1,28 @@
-# Maxxine - Independent AI Agent Framework Stack
-# Completely separate from KEN project
-# All packages for building AI agents from scratch quickly
-# Verified working with Python 3.11.18 on Windows
-
-# Core orchestration frameworks
-langchain==1.7.1
-langgraph==1.3.6
-langchain-community==0.4.2
-langchain-core==1.9.6
-
-# Type-safe agent framework
-pydantic-ai==2.84.0
-pydantic==2.13.5
-
-# Programmatic agent framework (DSPy)
-dspy==3.5.1
-
-# Multi-agent orchestration
-crewai==1.15.54
-
-# Microsoft agent SDK
-semantic-kernel==1.48.0
-
-# Agent framework (formerly Phidata)
-agno==3.3.6
-
-# OpenAI agent SDK
-openai-agents==0.20.0
-
-# Model Context Protocol (tool integration)
-mcp==1.30.0
-
-# Additional useful agent plugins
-tenacity==9.1.4
-python-dotenv==1.2.5
-httpx==0.28.1
+# Maxxine core (the chess engine) needs ONLY the Python standard library.
+# Play chess right away:
+#   pip install -e .
+#   maxxine play
+#
+# The LLM agent backends are optional extras (see pyproject.toml), e.g.:
+#   pip install -e ".[pydantic-ai]"
+#   pip install -e ".[all-llm]"        # everything, heavy
+#
+# The pinned stack below is kept for reference / reproducibility of the
+# original backend experiments. Do NOT install it by default: it pulls
+# eight frameworks and ~1GB+ of dependencies to wrap API calls.
+#
+# langchain==1.7.1
+# langgraph==1.3.6
+# langchain-community==0.4.2
+# langchain-core==1.9.6
+# pydantic-ai==2.84.0
+# pydantic==2.13.5
+# dspy==3.5.1
+# crewai==1.15.54
+# semantic-kernel==1.48.0
+# agno==3.3.6
+# openai-agents==0.20.0
+# mcp==1.30.0
+# tenacity==9.1.4
+# python-dotenv==1.2.5
+# httpx==0.28.1

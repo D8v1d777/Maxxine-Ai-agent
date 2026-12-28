@@ -1,118 +1,58 @@
-"""
-Example agents demonstrating each framework backend.
-Run individually or import into your own scripts.
+"""LLM backend examples (optional). Chess needs none of this — try:
+
+    maxxine play
+    python -m chess.play
+
+For live LLM calls install an extra and set a key, e.g.:
+    pip install -e ".[pydantic-ai]"
+    set OPENAI_API_KEY=...        (Windows)  /  export OPENAI_API_KEY=... (Linux/macOS)
+    python src/examples.py pydantic_ai
+
+Without a key these now FAIL LOUDLY instead of printing fake simulated
+text. Add --simulate to the CLI (`maxxine llm ... --simulate`) only for
+labelled demos.
 """
 
 from maxxine import MaxxineAgent, AgentConfig, Framework
 
 
-def example_langchain() -> None:
-    """Example using LangChain."""
+def run_example(framework: Framework, prompt: str) -> None:
     agent = MaxxineAgent(
-        framework=Framework.LANGCHAIN,
+        framework=framework,
         config=AgentConfig(model="gpt-4o-mini", temperature=0.7),
     )
-    result = agent.run("What is the capital of France?")
-    print(f"[{result.framework}] {result.output}")
+    result = agent.run(prompt)
+    if result.success:
+        print(f"[{result.framework}] {result.output}")
+    else:
+        print(f"[{result.framework}] FAILED: {result.error}")
 
 
-def example_langgraph() -> None:
-    """Example using LangGraph."""
-    agent = MaxxineAgent(
-        framework=Framework.LANGGRAPH,
-        config=AgentConfig(model="gpt-4o-mini", temperature=0.7),
-    )
-    result = agent.run("Process this request")
-    print(f"[{result.framework}] {result.output}")
-
-
-def example_crewai() -> None:
-    """Example using CrewAI."""
-    agent = MaxxineAgent(
-        framework=Framework.CREWAI,
-        config=AgentConfig(model="gpt-4o-mini", temperature=0.7),
-    )
-    result = agent.run("Research the latest AI trends")
-    print(f"[{result.framework}] {result.output}")
-
-
-def example_pydantic_ai() -> None:
-    """Example using Pydantic AI."""
-    agent = MaxxineAgent(
-        framework=Framework.PYDANTIC_AI,
-        config=AgentConfig(
-            model="gpt-4o-mini",
-            temperature=0.7,
-            system_prompt="You are a precise coding assistant.",
-        ),
-    )
-    result = agent.run("Write a Python function to fibonacci")
-    print(f"[{result.framework}] {result.output}")
-
-
-def example_dspy() -> None:
-    """Example using DSPy."""
-    agent = MaxxineAgent(
-        framework=Framework.DSPY,
-        config=AgentConfig(model="gpt-4o-mini", temperature=0.7),
-    )
-    result = agent.run("What is 2 + 2?")
-    print(f"[{result.framework}] {result.output}")
-
-
-def example_semantic_kernel() -> None:
-    """Example using Semantic Kernel."""
-    agent = MaxxineAgent(
-        framework=Framework.SEMANTIC_KERNEL,
-        config=AgentConfig(model="gpt-4o-mini", temperature=0.7),
-    )
-    result = agent.run("Hello, how are you?")
-    print(f"[{result.framework}] {result.output}")
-
-
-def example_agno() -> None:
-    """Example using Agno."""
-    agent = MaxxineAgent(
-        framework=Framework.AGNO,
-        config=AgentConfig(model="gpt-4o-mini", temperature=0.7),
-    )
-    result = agent.run("Tell me a joke")
-    print(f"[{result.framework}] {result.output}")
-
-
-def example_openai_agents() -> None:
-    """Example using OpenAI Agents SDK."""
-    agent = MaxxineAgent(
-        framework=Framework.OPENAI_AGENTS,
-        config=AgentConfig(model="gpt-4o-mini", temperature=0.7),
-    )
-    result = agent.run("What is the weather like?")
-    print(f"[{result.framework}] {result.output}")
+EXAMPLES = {
+    "langchain": (Framework.LANGCHAIN, "What is the capital of France?"),
+    "langgraph": (Framework.LANGGRAPH, "Process this request"),
+    "crewai": (Framework.CREWAI, "Research the latest AI trends"),
+    "pydantic_ai": (Framework.PYDANTIC_AI, "Write a Python function to fibonacci"),
+    "dspy": (Framework.DSPY, "What is 2 + 2?"),
+    "semantic_kernel": (Framework.SEMANTIC_KERNEL, "Hello, how are you?"),
+    "agno": (Framework.AGNO, "Tell me a joke"),
+    "openai_agents": (Framework.OPENAI_AGENTS, "What is the weather like?"),
+}
 
 
 if __name__ == "__main__":
     import sys
 
-    examples = {
-        "langchain": example_langchain,
-        "langgraph": example_langgraph,
-        "crewai": example_crewai,
-        "pydantic_ai": example_pydantic_ai,
-        "dspy": example_dspy,
-        "semantic_kernel": example_semantic_kernel,
-        "agno": example_agno,
-        "openai_agents": example_openai_agents,
-    }
-
     if len(sys.argv) > 1:
         name = sys.argv[1].lower()
-        if name in examples:
-            examples[name]()
+        if name in EXAMPLES:
+            framework, prompt = EXAMPLES[name]
+            run_example(framework, prompt)
         else:
             print(f"Unknown example: {name}")
-            print(f"Available: {', '.join(examples)}")
+            print(f"Available: {', '.join(EXAMPLES)}")
     else:
-        print("Maxxine Agent Examples")
-        print("=" * 40)
+        print("Maxxine LLM backend examples (chess: use `maxxine play`)")
+        print("=" * 60)
         print(f"Usage: python {sys.argv[0]} <framework>")
-        print(f"Available: {', '.join(examples)}")
+        print(f"Available: {', '.join(EXAMPLES)}")

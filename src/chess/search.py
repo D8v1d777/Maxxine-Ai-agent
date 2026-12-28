@@ -138,6 +138,8 @@ class Search:
 
     def quiesce(self, board: Board, alpha: int, beta: int) -> int:
         self.nodes += 1
+        if self.quit or self._time_up():
+            return evaluate(board)
         stand_pat = evaluate(board)
 
         if stand_pat >= beta:
@@ -156,6 +158,8 @@ class Search:
             board.make_move(move)
             score = -self.quiesce(board, -beta, -alpha)
             board.unmake_move(move)
+            if self.quit:
+                return alpha
 
             if score >= beta:
                 return beta
@@ -169,6 +173,8 @@ class Search:
     def negamax(self, board: Board, depth: int, alpha: int, beta: int,
                 ply: int, tt_move: Optional[Move] = None) -> int:
         self.nodes += 1
+        if self.quit or self._time_up():
+            return 0
 
         # Repetition / 50-move draw detection (simple)
         if board.halfmove_clock >= 100 or board.fullmove_number > 200:
@@ -213,6 +219,8 @@ class Search:
             board.make_move(move)
             score = -self.negamax(board, depth - 1, -beta, -alpha, ply + 1)
             board.unmake_move(move)
+            if self.quit:
+                return 0
 
             if score > best_score:
                 best_score = score
@@ -254,29 +262,46 @@ class Search:
 
         self.nodes = 0
         self.quit = False
+        self.deadline: Optional[float] = None
+        self._check_counter = 0
         self.killer_moves = [[None, None] for _ in range(128)]
         self.history = {}
 
         start_time = time.time()
+        if time_limit_ms is not None:
+            self.deadline = start_time + time_limit_ms / 1000.0
         best_move: Optional[Move] = None
         best_score = 0
         completed_depth = 0
 
         for depth in range(1, max_depth + 1):
-            if self.quit:
+            if self.quit or self._time_up():
                 break
-            if time_limit_ms is not None and (time.time() - start_time) * 1000 > time_limit_ms:
-                break
-
             tt_move = best_move  # use previous iteration's best move for ordering
-            score = self.negamax(board, depth, -math.inf, math.inf, 0, tt_move)
-
-            # The TT stores best_move at the root key
+            # Snapshot root TT entry so an aborted iteration can be discarded:
+            # keeping a best move from a half-finished depth is how engines
+            # hang pieces.
+            prev_entry = self.tt.get(_board_key(board))
+            prev_move = prev_entry.best_move if prev_entry else None
+            prev_score = prev_entry.score if prev_entry else 0
+            score = self.negamax(board, depth, -math.inf, math.inf, 0, tt_move or prev_move)
+            if self.quit or self._time_up():
+                # Iteration aborted mid-search: restore last completed result.
+                best_move = prev_move or best_move
+                best_score = prev_score if prev_move is not None else best_score
+                break
             entry = self.tt.get(_board_key(board))
             if entry is not None and entry.best_move is not None:
                 best_move = entry.best_move
                 best_score = score
+            elif prev_move is not None:
+                best_move = prev_move
+                best_score = prev_score
             completed_depth = depth
+
+        if best_move is None:
+            legal = board.generate_legal_moves()
+            best_move = legal[0] if legal else None
 
         return SearchResult(
             best_move=best_move,
@@ -284,6 +309,19 @@ class Search:
             depth=completed_depth,
             nodes=self.nodes,
         )
+
+    def _time_up(self) -> bool:
+        """Check the deadline every 2048 nodes (time.time() is not free)."""
+        if self.deadline is None:
+            return False
+        self._check_counter += 1
+        if self._check_counter % 2048:
+            return False
+        import time
+        if time.time() >= self.deadline:
+            self.quit = True
+            return True
+        return False
 
     def stop(self) -> None:
         self.quit = True

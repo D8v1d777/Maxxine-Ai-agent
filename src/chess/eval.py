@@ -257,15 +257,17 @@ def _king_safety_score(board: Board, color: int) -> int:
 # ---------------------------------------------------------------------------
 
 def _mobility_score(board: Board, color: int) -> int:
-    """Count legal moves for ``color`` (excluding king moves).
+    """Count pseudo-legal moves for ``color`` (excluding king moves).
 
-    ``generate_legal_moves()`` only generates moves for ``side_to_move``,
-    so we use a board copy with ``side_to_move`` set to ``color`` to avoid
+    Legal move generation (make/unmake + attacked checks per move) inside
+    evaluation dominated search time. Mobility is a heuristic signal, so
+    pseudo-legal counts are fine here and several times cheaper. We still
+    use a board copy with ``side_to_move`` set to ``color`` to avoid
     mutating the live board during search.
     """
     board_copy = board.copy()
     board_copy.side_to_move = color
-    moves = board_copy.generate_legal_moves()
+    moves = board_copy.generate_moves()
     count = 0
     for m in moves:
         piece = board_copy.piece_at(m.from_sq)

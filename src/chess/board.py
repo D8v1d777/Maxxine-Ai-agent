@@ -777,3 +777,41 @@ class Board:
         b.fullmove_number = self.fullmove_number
         b.move_history = list(self.move_history)
         return b
+
+    # -- Display / game state -------------------------------------------------
+
+    def display(self) -> str:
+        """Human-readable board, White at the bottom. Empty squares are dots."""
+        lines = []
+        for rank_idx in range(7, -1, -1):
+            row = []
+            for file_idx in range(8):
+                piece = self.pieces[square(file_idx, rank_idx)]
+                if piece is None:
+                    row.append(".")
+                else:
+                    color, ptype = piece
+                    sym = PIECE_SYMBOLS[ptype]
+                    row.append(sym if color == WHITE else sym.lower())
+            lines.append(f"{rank_idx + 1} " + " ".join(row))
+        lines.append("  a b c d e f g h")
+        side = "White" if self.side_to_move == WHITE else "Black"
+        lines.append(f"{side} to move")
+        return "\n".join(lines)
+
+    def __str__(self) -> str:
+        return self.display()
+
+    def is_game_over(self) -> bool:
+        """True when the side to move has no legal moves or the 50-move rule hits."""
+        return self.halfmove_clock >= 100 or not self.generate_legal_moves()
+
+    def result(self) -> str:
+        """``1-0`` / ``0-1`` / ``1/2-1/2`` / ``*`` (game in progress)."""
+        if self.halfmove_clock >= 100:
+            return "1/2-1/2"
+        if self.generate_legal_moves():
+            return "*"
+        if self.in_check(self.side_to_move):
+            return "0-1" if self.side_to_move == WHITE else "1-0"
+        return "1/2-1/2"  # stalemate

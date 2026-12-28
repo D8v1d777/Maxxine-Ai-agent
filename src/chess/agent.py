@@ -42,10 +42,21 @@ class ChessMaxxineAgent:
         self.name = name
         self.max_depth = max_depth
         self.config = config or AgentConfig()
-        self.maxxine_agent = MaxxineAgent(
-            framework=framework,
-            config=self.config,
-        )
+        # The move always comes from the chess engine, never an LLM.
+        # Keep a MaxxineAgent handle for interface compatibility, but do
+        # not let backend construction (or a missing API key) break chess:
+        # fall back to a minimal shim carrying just framework/model.
+        try:
+            self.maxxine_agent = MaxxineAgent(
+                framework=framework,
+                config=self.config,
+            )
+        except Exception:  # noqa: BLE001 - chess must work with no keys installed
+            class _Shim:
+                framework = Framework(framework) if isinstance(framework, Framework) else Framework(str(framework).lower())
+                config = self.config
+
+            self.maxxine_agent = _Shim()  # type: ignore[assignment]
 
     # ------------------------------------------------------------------
     # Move selection via the engine

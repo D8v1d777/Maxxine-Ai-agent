@@ -25,3 +25,11 @@ ENV/
 # OS
 .DS_Store
 Thumbs.db
+
+# Chess data (large / regenerable — download with chess.dataset)
+data/pgn/*.pgn
+data/pgn/*.pgn.*
+data/*.db
+data/*.json
+data/transcripts/
+!data/pgn/.gitkeep
